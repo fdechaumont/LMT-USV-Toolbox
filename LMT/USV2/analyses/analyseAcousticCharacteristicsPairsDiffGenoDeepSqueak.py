@@ -24,14 +24,15 @@ def filterVocEventInTimelineDs( self ):
 
 if __name__ == '__main__':
     
+    #acoustic variables specific to DeepSqueak
     acousticVariablesDS = ["durationMs", "label", "accepted", "score",  "principalFrequencyKHz", 
     "lowFrequencyKHz", "highFrequencyKHz", "deltaFrequencyKHz", 
     "frequencyStandardDeviationKHz", "slopeKHz", "sinuosity", "meanPower", 
     "tonality", "peakFrequencyKHz"]
     
-    strainList = ["A195T-B6", "B6-KO", "B6-KD"]
+    strainList = ["A195T-B6", "B6-KO", "B6-KD"] #to be adjusted depending on the names you choose in the database
     
-    genotypeList = ["wt-B6", "mutant-B6"]
+    genotypeList = ["wt-B6", "mutant-B6"] #to be adjusted depending on the names you choose in the database
     
     while True:
 
@@ -43,7 +44,8 @@ if __name__ == '__main__':
         
         if answer == "1":
             """ extract the acoustic features of USVs """
-            durationExp = 10*oneMinute
+            durationExp = 10*oneMinute #to be adjusted depending on your analysis
+            
             #select files for analyses
             files = getFilesToProcess()
             
@@ -87,7 +89,7 @@ if __name__ == '__main__':
                 geno1 = pool.animalDictionary[1].genotype
                 genoPair = [geno0, geno1]
                 genoPair.sort(reverse=False)
-                genotypeFile = f"{genoPair[0]-genoPair[1]"
+                genotypeFile = f"{genoPair[0]}-{genoPair[1]}"
                 rfid1 = int(pool.animalDictionary[0].RFID[-7:])
                 rfid2 = int(pool.animalDictionary[1].RFID[-7:])
                 minRFID = min(rfid1, rfid2)
@@ -117,7 +119,7 @@ if __name__ == '__main__':
                         data[pairFile][sexFile][genotypeFile][pairFile][variable].append( vocEvent.metadata[variable] )
                         dataDf[variable].append(vocEvent.metadata[variable])
     
-                #Create a json file to store the computation
+                #Create a json file to store the computation for each database
                 with open(f"{head}/{tail[0:-4]}_acousticAnalysisDf.json", 'w') as fp:
                     json.dump( dataDf, fp, indent=4 )
                 with open(f"{head}/{tail[0:-4]}_acousticAnalysis.json", 'w') as fp:
@@ -128,8 +130,10 @@ if __name__ == '__main__':
         
         if answer == "2":
             """ extract the acoustic features of USVs for all experiments"""
+            #select json files to process
             files = getJsonFilesWithSpecificNameToProcess("acousticAnalysisDf")
             
+            #initiate a general dictionary to store results
             generalDic = {}
             colNames = ["sex", "strain", "genotype", "pair"] + acousticVariablesDS
             for col in colNames:
@@ -138,10 +142,11 @@ if __name__ == '__main__':
             for file in files:
                 with open(file) as json_data:
                     fileData = json.load(json_data)
-            
+                #fill the general dictionary with the data from each individual file
                 for col in colNames:
                     generalDic[col].extend( fileData[col] )
             
+            #convert the general dictionary into a csv file containing all data from all databases
             generalDf = pd.DataFrame(generalDic)
             generalDf.to_csv("acoustic_analysis.csv", index=False)
             
