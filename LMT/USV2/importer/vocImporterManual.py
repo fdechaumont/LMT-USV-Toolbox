@@ -11,6 +11,8 @@ import sqlite3
 from lmtanalysis.Animal import AnimalPool
 from lmtanalysis.Event import EventTimeLine
 from LMT.USV2.importer.importUtil import fileBiggerSplit, getDataFileMatch
+
+from LMT.USV2.importer.vocThresholdsUtil import *
 from LMT.USV2.importer.Voc import Voc
 
 
@@ -43,8 +45,8 @@ def getAllUSVSeq( connection ):
         
 if __name__ == '__main__':
     
-    print("This script will import vocalizations in an LMT database.")    
-    print("Your USVs should be located in databasefile.sqlite/usv/voc/ folder")
+    print("This script will import vocalizations extracted by USV Toolbox in an LMT database.")    
+    print("Your USVs should be located in databasefile.sqlite/usv/ folder")
     print("All wav file in this folder will be imported")
     print("Select database to import vocalizations.")
     
@@ -185,9 +187,11 @@ if __name__ == '__main__':
                 voc.minPower = float( data[25] )
                 voc.isInBadRepeat = data[26] == "true"
                 
+                #suggestion for the call type based on acoustic features
+                voc.callType = voc.determineCallTypeTB()
+                
                 # the avisoft trigger to consider is the first one in the database
                 # we remove the number of frame used in pre-trigger.
-                
                 
                 voc.setStartFrame( int ( startFrame - nbOfPreTriggerFrame + startOffsetMs/33.3333 ) )
  
