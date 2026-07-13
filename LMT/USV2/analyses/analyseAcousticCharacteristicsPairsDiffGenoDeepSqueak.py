@@ -28,7 +28,7 @@ if __name__ == '__main__':
     acousticVariablesDS = ["durationMs", "label", "accepted", "score",  "principalFrequencyKHz", 
     "lowFrequencyKHz", "highFrequencyKHz", "deltaFrequencyKHz", 
     "frequencyStandardDeviationKHz", "slopeKHz", "sinuosity", "meanPower", 
-    "tonality", "peakFrequencyKHz"]
+    "tonality", "peakFrequencyKHz", "callType"]
     
     strainList = ["A195T-B6", "B6-KO", "B6-KD"] #to be adjusted depending on the names you choose in the database
     
@@ -120,9 +120,9 @@ if __name__ == '__main__':
                         dataDf[variable].append(vocEvent.metadata[variable])
     
                 #Create a json file to store the computation for each database
-                with open(f"{head}/{tail[0:-4]}_acousticAnalysisDf.json", 'w') as fp:
+                with open(f"{head}/{tail[0:-4]}_DeepSqueak_acousticAnalysisDf.json", 'w') as fp:
                     json.dump( dataDf, fp, indent=4 )
-                with open(f"{head}/{tail[0:-4]}_acousticAnalysis.json", 'w') as fp:
+                with open(f"{head}/{tail[0:-4]}_DeepSqueak_acousticAnalysis.json", 'w') as fp:
                     json.dump( data, fp, indent=4 )
                 print("json file with acoustic measurements created.")
     
@@ -131,7 +131,7 @@ if __name__ == '__main__':
         if answer == "2":
             """ extract the acoustic features of USVs for all experiments"""
             #select json files to process
-            files = getJsonFilesWithSpecificNameToProcess("acousticAnalysisDf")
+            files = getJsonFilesWithSpecificNameToProcess("DeepSqueak_acousticAnalysisDf")
             
             #initiate a general dictionary to store results
             generalDic = {}
@@ -148,7 +148,7 @@ if __name__ == '__main__':
             
             #convert the general dictionary into a csv file containing all data from all databases
             generalDf = pd.DataFrame(generalDic)
-            generalDf.to_csv("acoustic_analysis.csv", index=False)
+            generalDf.to_csv("deepSqueak_acoustic_analysis.csv", index=False)
             
             break
             
