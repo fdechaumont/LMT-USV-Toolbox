@@ -5,6 +5,8 @@ Created on 23 juil. 2019
 '''
 from lmtanalysis.Event import Event
 import numpy as np
+from LMT.USV2.importer.vocThresholdsUtil import *
+
 
 
 class Voc:
@@ -66,6 +68,8 @@ class Voc:
         self.meanPeakFrequency = np.nan
         self.cvFrequency = np.nan
         
+        self.callType = ""
+        
         
     def setStartFrame(self,startFrame):
         self.startFrame = startFrame
@@ -122,9 +126,51 @@ class Voc:
         event.metadata["maxAmplitude"] = self.maxAmplitude
         event.metadata["meanPeakFrequency"] = self.meanPeakFrequency
         event.metadata["cvFrequency"] = self.cvFrequency
+        event.metadata["callType"] = self.callType
         
         return event
     
+    def determineCallTypeTB(self):
+        callType = ""
+        if ( self.durationMs < MIN_DURATION_USV ) & ( self.frequencyDynamicHz < MIN_FREQ_DYNAMIC ) & ( self.nbModulation == MIN_NB_MODULATIONS ) & ( self.nbJump == MIN_NB_JUMPS ):
+            callType = "short"
+        if ( self.durationMs >= MIN_DURATION_USV ) & ( self.frequencyDynamicHz < MIN_FREQ_DYNAMIC ) & ( self.nbModulation == MIN_NB_MODULATIONS ) & ( self.nbJump == MIN_NB_JUMPS ):
+            callType = "longSimple"
+        if ( self.durationMs < MIN_DURATION_USV ) & ( self.frequencyDynamicHz >= MIN_FREQ_DYNAMIC ) & ( self.nbModulation == MIN_NB_MODULATIONS ) & ( self.nbJump == MIN_NB_JUMPS ):
+            callType = "shortModulated"
+        if ( self.durationMs >= MIN_DURATION_USV ) & ( self.durationMs < MID_DURATION_USV ) & ( self.frequencyDynamicHz >= MIN_FREQ_DYNAMIC ) & ( self.nbModulation > MIN_NB_MODULATIONS ) & ( self.nbJump == MIN_NB_JUMPS ):
+            callType = "midModulated"
+        if ( self.durationMs >= MID_DURATION_USV ) & ( self.frequencyDynamicHz >= MIN_FREQ_DYNAMIC ) & ( self.nbModulation > MIN_NB_MODULATIONS ) & ( self.nbJump == MIN_NB_JUMPS ):
+            callType = "longModulated"
+        if ( self.durationMs >= MIN_DURATION_USV ) & ( self.durationMs < MID_DURATION_USV ) & ( self.frequencyDynamicHz >= MIN_FREQ_DYNAMIC ) & ( self.nbModulation > MIN_NB_MODULATIONS ) & ( self.nbJump > MIN_NB_JUMPS ):
+            callType = "jumpsMidModulation"
+        if ( self.durationMs >= MID_DURATION_USV ) & ( self.frequencyDynamicHz >= MIN_FREQ_DYNAMIC ) & (self.minFrequency < MIN_FREQ_THRESHOLD) & ( self.nbJump > MIN_NB_JUMPS ):
+            callType = "jumpsLowLongModulation"
+        if ( self.durationMs >= MID_DURATION_USV ) & ( self.frequencyDynamicHz >= MIN_FREQ_DYNAMIC ) & (self.minFrequency >= MIN_FREQ_THRESHOLD) & ( self.nbJump > MIN_NB_JUMPS ):
+            callType = "jumpsHighLongModulation"
+        return callType
+    
+    def determineCallTypeDS(self):
+        callType = ""
+        if ( self.durationMs < MIN_DURATION_USV ) & ( self.deltaFrequencyKHz < MIN_FREQ_DYNAMIC/1000 ) & ( self.sinuosity < SINUOSITY ):
+            callType = "short"
+        if ( self.durationMs >= MIN_DURATION_USV ) & ( self.deltaFrequencyKHz < MIN_FREQ_DYNAMIC/1000 ) & ( self.sinuosity == SINUOSITY ) & ( self.tonality >= TONALITY ):
+            callType = "longSimple"
+        if ( self.durationMs < MIN_DURATION_USV ) & ( self.deltaFrequencyKHz >= MIN_FREQ_DYNAMIC/1000 ) & ( self.sinuosity == SINUOSITY ):
+            callType = "shortModulated"
+        if ( self.durationMs >= MIN_DURATION_USV ) & ( self.durationMs < MID_DURATION_USV ) & ( self.deltaFrequencyKHz >= MIN_FREQ_DYNAMIC/1000 ) & ( self.sinuosity > SINUOSITY ):
+            callType = "midModulated"
+        if ( self.durationMs >= MID_DURATION_USV ) & ( self.deltaFrequencyKHz >= MIN_FREQ_DYNAMIC/1000 ) & ( self.sinuosity > SINUOSITY ):
+            callType = "longModulated"
+        if ( self.durationMs >= MIN_DURATION_USV ) & ( self.durationMs < MID_DURATION_USV ) & ( self.deltaFrequencyKHz >= MIN_FREQ_DYNAMIC/1000 ) & ( self.sinuosity > SINUOSITY ):
+            callType = "jumpsMidModulation"
+        if ( self.durationMs >= MID_DURATION_USV ) & ( self.deltaFrequencyKHz >= MIN_FREQ_DYNAMIC/1000 ) & (self.lowFrequencyKHz < MIN_FREQ_THRESHOLD/1000):
+            callType = "jumpsLowLongModulation"
+        if ( self.durationMs >= MID_DURATION_USV ) & ( self.deltaFrequencyKHz >= MIN_FREQ_DYNAMIC/1000 ) & (self.lowFrequencyKHz >= MIN_FREQ_THRESHOLD/1000):
+            callType = "jumpsHighLongModulation"
+        return callType
+                
+                
     def __str__(self):
         tab="\t"
         text ="Voc number:" + tab + str( self.vocNumber ) + "\n"
