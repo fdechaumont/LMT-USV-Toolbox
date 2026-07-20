@@ -10,12 +10,15 @@ from lmtanalysis.Animal import AnimalPool
 from lmtanalysis.Util import getStartTestPhase
 from lmtanalysis.Measure import oneMinute
 from lmtanalysis.Event import EventTimeLine
+from LMT.USV2.importer.vocThresholdsUtil import *
 import json
 import os
 import pandas as pd
 from LMT.USV2.analyses.analyseAcousticCharacteristics import filterVocEventInTimeline
+from numba.core.types import none
 
 
+        
 
 if __name__ == '__main__':
     
@@ -25,10 +28,10 @@ if __name__ == '__main__':
                          "nbModulation", "nbJump", "peakPower", "meanPower", "minPower", "callType"
                    ]
     
-    strainList = ["A195T-B6", "B6-KO", "B6-KD"] #to be adjusted depending on the names you choose in the database
-    
-    genotypeList = ["wt-B6", "mutant-B6"] #to be adjusted depending on the names you choose in the database
-    
+    #strainList = ["A195T-B6", "B6-KO", "B6-KD"] #to be adjusted depending on the names you choose in the database
+    #genotypeList = ["wt-B6", "mutant-B6"] #to be adjusted depending on the names you choose in the database
+    strainList = ["B6C3B17q21.31-B6C3B17q21.31"]
+    genotypeList = ["Del/+-Del/+", "wt-wt"]
     while True:
 
         question = "Do you want to:"
@@ -39,7 +42,7 @@ if __name__ == '__main__':
         
         if answer == "1":
             """ extract the acoustic features of USVs """
-            durationExp = 10*oneMinute #to be adjusted depending on your analysis
+            durationExp = 60*oneMinute #to be adjusted depending on your analysis
             
             #select files for analyses
             files = getFilesToProcess()
@@ -67,34 +70,35 @@ if __name__ == '__main__':
                 connection = sqlite3.connect(file)
                 pool = AnimalPool()
                 pool.loadAnimals(connection)
-                tmin = getStartTestPhase(pool)
+                #tmin = getStartTestPhase(pool)
+                tmin = 0
                 tmax = tmin + durationExp
                 
-                strain0 = pool.animalDictionary[0].strain
-                strain1 = pool.animalDictionary[1].strain
+                strain0 = pool.animalDictionary[1].strain
+                strain1 = pool.animalDictionary[2].strain
                 strainPair = [strain0, strain1]
                 strainPair.sort(reverse=False)
                 strainFile = f"{strainPair[0]}-{strainPair[1]}"
-                sex0 = pool.animalDictionary[0].sex
-                sex1 = pool.animalDictionary[1].sex
+                sex0 = pool.animalDictionary[1].sex
+                sex1 = pool.animalDictionary[2].sex
                 sexPair = [sex0, sex1]
                 sexPair.sort(reverse=False)
                 sexFile = f"{sexPair[0]}-{sexPair[1]}"
-                geno0 = pool.animalDictionary[0].genotype
-                geno1 = pool.animalDictionary[1].genotype
+                geno0 = pool.animalDictionary[1].genotype
+                geno1 = pool.animalDictionary[2].genotype
                 genoPair = [geno0, geno1]
                 genoPair.sort(reverse=False)
                 genotypeFile = f"{genoPair[0]}-{genoPair[1]}"
-                rfid1 = int(pool.animalDictionary[0].RFID[-7:])
-                rfid2 = int(pool.animalDictionary[1].RFID[-7:])
+                rfid1 = int(pool.animalDictionary[1].RFID[-7:])
+                rfid2 = int(pool.animalDictionary[2].RFID[-7:])
                 minRFID = min(rfid1, rfid2)
                 maxRFID = max(rfid1, rfid2)
                 pairFile = "{}-{}".format(minRFID, maxRFID)
                 
                 #initialise the data list for the specific file:
-                data[pairFile][sexFile][genotypeFile][pairFile] = {}
+                data[strainFile][sexFile][genotypeFile][pairFile] = {}
                 for variable in acousticVariablesShort:
-                    data[pairFile][sexFile][genotypeFile][pairFile][variable] = []
+                    data[strainFile][sexFile][genotypeFile][pairFile][variable] = []
                 
                 #upload the voc timeline:
                 vocTimeLine = EventTimeLine( connection, "Voc", minFrame = tmin, maxFrame = tmax, loadEventIndependently = True )
@@ -111,8 +115,11 @@ if __name__ == '__main__':
                     dataDf['pair'].append(pairFile)
                     dataDf['strain'].append(strainFile)
                     for variable in acousticVariablesShort:
-                        data[pairFile][sexFile][genotypeFile][pairFile][variable].append( vocEvent.metadata[variable] )
+                        if variable == "callType":
+                            vocEvent.metadata["callType"] = vocEvent.getCallTypeUsvToolbox()
+                        data[strainFile][sexFile][genotypeFile][pairFile][variable].append( vocEvent.metadata[variable] )
                         dataDf[variable].append(vocEvent.metadata[variable])
+                    
     
                 #Create a json file to store the computation for each database
                 with open(f"{head}/{tail[0:-4]}_usvToolbox_acousticAnalysisDf.json", 'w') as fp:
