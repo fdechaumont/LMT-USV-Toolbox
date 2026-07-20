@@ -180,14 +180,15 @@ if __name__ == '__main__':
                     voc.tonality = row["Tonality"]
                     voc.peakFrequencyKHz = row["Peak Freq (kHz)"]
                     
-                    #suggestion for the call type based on acoustic features
-                    voc.callType = voc.determineCallTypeDS()
-                
+                    
                     # the avisoft trigger to consider is the first one in the database
                     # we remove the number of frame used in pre-trigger.
                     
                     voc.setStartFrame( int ( startFrame - nbOfPreTriggerFrame + startTime/33.3333 ) )
-     
+                    
+                    #suggestion for the call type based on acoustic features
+                    voc.callType = voc.getCallTypeDeepSqueak()
+                
                     eventTimeLineVoc.addEvent( voc.getAsEvent(), noCheck=True )
                     
                     print(voc.getAsEvent().metadata)

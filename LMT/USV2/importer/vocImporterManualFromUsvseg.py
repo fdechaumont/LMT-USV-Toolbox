@@ -173,6 +173,8 @@ if __name__ == '__main__':
                     voc.meanPeakFrequency = row["meanfreq"]
                     voc.cvFrequency = row["cvfreq"]
                     
+                    #TO DO: suggestion for the call type based on acoustic features
+                    #voc.callType = voc.getCallTypeUsvSeg() #TO DO
                     
                     # the avisoft trigger to consider is the first one in the database
                     # we remove the number of frame used in pre-trigger.

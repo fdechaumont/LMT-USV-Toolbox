@@ -130,46 +130,89 @@ class Voc:
         
         return event
     
-    def determineCallTypeTB(self):
-        callType = ""
-        if ( self.durationMs < MIN_DURATION_USV ) & ( self.frequencyDynamicHz < MIN_FREQ_DYNAMIC ) & ( self.nbModulation == MIN_NB_MODULATIONS ) & ( self.nbJump == MIN_NB_JUMPS ):
+    def getCallTypeUsvToolbox(self):
+        callType = "NA"
+        vocEvent = self.getAsEvent()
+        if vocEvent.metadata["durationMs"] < VOC_DURATION_LOW:
             callType = "short"
-        if ( self.durationMs >= MIN_DURATION_USV ) & ( self.frequencyDynamicHz < MIN_FREQ_DYNAMIC ) & ( self.nbModulation == MIN_NB_MODULATIONS ) & ( self.nbJump == MIN_NB_JUMPS ):
-            callType = "longSimple"
-        if ( self.durationMs < MIN_DURATION_USV ) & ( self.frequencyDynamicHz >= MIN_FREQ_DYNAMIC ) & ( self.nbModulation == MIN_NB_MODULATIONS ) & ( self.nbJump == MIN_NB_JUMPS ):
-            callType = "shortModulated"
-        if ( self.durationMs >= MIN_DURATION_USV ) & ( self.durationMs < MID_DURATION_USV ) & ( self.frequencyDynamicHz >= MIN_FREQ_DYNAMIC ) & ( self.nbModulation > MIN_NB_MODULATIONS ) & ( self.nbJump == MIN_NB_JUMPS ):
-            callType = "midModulated"
-        if ( self.durationMs >= MID_DURATION_USV ) & ( self.frequencyDynamicHz >= MIN_FREQ_DYNAMIC ) & ( self.nbModulation > MIN_NB_MODULATIONS ) & ( self.nbJump == MIN_NB_JUMPS ):
-            callType = "longModulated"
-        if ( self.durationMs >= MIN_DURATION_USV ) & ( self.durationMs < MID_DURATION_USV ) & ( self.frequencyDynamicHz >= MIN_FREQ_DYNAMIC ) & ( self.nbModulation > MIN_NB_MODULATIONS ) & ( self.nbJump > MIN_NB_JUMPS ):
-            callType = "jumpsMidModulation"
-        if ( self.durationMs >= MID_DURATION_USV ) & ( self.frequencyDynamicHz >= MIN_FREQ_DYNAMIC ) & (self.minFrequency < MIN_FREQ_THRESHOLD) & ( self.nbJump > MIN_NB_JUMPS ):
-            callType = "jumpsLowLongModulation"
-        if ( self.durationMs >= MID_DURATION_USV ) & ( self.frequencyDynamicHz >= MIN_FREQ_DYNAMIC ) & (self.minFrequency >= MIN_FREQ_THRESHOLD) & ( self.nbJump > MIN_NB_JUMPS ):
-            callType = "jumpsHighLongModulation"
+        elif (vocEvent.metadata["durationMs"] >= VOC_DURATION_LOW) & (vocEvent.metadata["durationMs"] < VOC_DURATION_HIGH):
+            if vocEvent.metadata["frequencyDynamicHz"] < VOC_FQ_RANGE_LOW:
+                if vocEvent.metadata["minFrequency"] < VOC_MIN_FREQUENCY:
+                    callType = "medium-flat-low"
+                else:
+                    callType = "medium-flat-high"
+            elif (vocEvent.metadata["frequencyDynamicHz"] >= VOC_FQ_RANGE_LOW) & (vocEvent.metadata["frequencyDynamicHz"] < VOC_FQ_RANGE_HIGH):
+                if vocEvent.metadata["minFrequency"] < VOC_MIN_FREQUENCY:
+                    callType = "medium-medium-low"
+                else:
+                    callType = "medium-medium-high"
+            elif vocEvent.metadata["frequencyDynamicHz"] >= VOC_FQ_RANGE_HIGH:
+                if vocEvent.metadata["minFrequency"] < VOC_MIN_FREQUENCY:
+                    callType = "medium-modulated-low"
+                else:
+                    callType = "medium-modulated-high"
+                
+        elif vocEvent.metadata["durationMs"] > VOC_DURATION_HIGH:
+            if vocEvent.metadata["frequencyDynamicHz"] < VOC_FQ_RANGE_LOW:
+                if vocEvent.metadata["minFrequency"] < VOC_MIN_FREQUENCY:
+                    callType = "long-flat-low"
+                else:
+                    callType = "long-flat-high"
+            elif (vocEvent.metadata["frequencyDynamicHz"] >= VOC_FQ_RANGE_LOW) & (vocEvent.metadata["frequencyDynamicHz"] < VOC_FQ_RANGE_HIGH):
+                if vocEvent.metadata["minFrequency"] < VOC_MIN_FREQUENCY:
+                    callType = "long-medium-low"
+                else:
+                    callType = "long-medium-high"
+            elif vocEvent.metadata["frequencyDynamicHz"] >= VOC_FQ_RANGE_HIGH:
+                if vocEvent.metadata["minFrequency"] < VOC_MIN_FREQUENCY:
+                    callType = "long-modulated-low"
+                else:
+                    callType = "long-modulated-high"
+                
         return callType
     
-    def determineCallTypeDS(self):
-        callType = ""
-        if ( self.durationMs < MIN_DURATION_USV ) & ( self.deltaFrequencyKHz < MIN_FREQ_DYNAMIC/1000 ) & ( self.sinuosity < SINUOSITY ):
+    def getCallTypeDeepSqueak(self):
+        callType = "NA"
+        vocEvent = self.getAsEvent()
+        
+        if vocEvent.metadata["durationMs"] < VOC_DURATION_LOW:
             callType = "short"
-        if ( self.durationMs >= MIN_DURATION_USV ) & ( self.deltaFrequencyKHz < MIN_FREQ_DYNAMIC/1000 ) & ( self.sinuosity == SINUOSITY ) & ( self.tonality >= TONALITY ):
-            callType = "longSimple"
-        if ( self.durationMs < MIN_DURATION_USV ) & ( self.deltaFrequencyKHz >= MIN_FREQ_DYNAMIC/1000 ) & ( self.sinuosity == SINUOSITY ):
-            callType = "shortModulated"
-        if ( self.durationMs >= MIN_DURATION_USV ) & ( self.durationMs < MID_DURATION_USV ) & ( self.deltaFrequencyKHz >= MIN_FREQ_DYNAMIC/1000 ) & ( self.sinuosity > SINUOSITY ):
-            callType = "midModulated"
-        if ( self.durationMs >= MID_DURATION_USV ) & ( self.deltaFrequencyKHz >= MIN_FREQ_DYNAMIC/1000 ) & ( self.sinuosity > SINUOSITY ):
-            callType = "longModulated"
-        if ( self.durationMs >= MIN_DURATION_USV ) & ( self.durationMs < MID_DURATION_USV ) & ( self.deltaFrequencyKHz >= MIN_FREQ_DYNAMIC/1000 ) & ( self.sinuosity > SINUOSITY ):
-            callType = "jumpsMidModulation"
-        if ( self.durationMs >= MID_DURATION_USV ) & ( self.deltaFrequencyKHz >= MIN_FREQ_DYNAMIC/1000 ) & (self.lowFrequencyKHz < MIN_FREQ_THRESHOLD/1000):
-            callType = "jumpsLowLongModulation"
-        if ( self.durationMs >= MID_DURATION_USV ) & ( self.deltaFrequencyKHz >= MIN_FREQ_DYNAMIC/1000 ) & (self.lowFrequencyKHz >= MIN_FREQ_THRESHOLD/1000):
-            callType = "jumpsHighLongModulation"
-        return callType
+        elif (vocEvent.metadata["durationMs"] >= VOC_DURATION_LOW) & (vocEvent.metadata["durationMs"] < VOC_DURATION_HIGH):
+            if vocEvent.metadata["deltaFrequencyKHz"] < VOC_FQ_RANGE_LOW/1000:
+                if vocEvent.metadata["lowFrequencyKHz"] < VOC_MIN_FREQUENCY/1000:
+                    callType = "medium-flat-low"
+                else:
+                    callType = "medium-flat-high"
+            elif (vocEvent.metadata["deltaFrequencyKHz"] >= VOC_FQ_RANGE_LOW/1000) & (vocEvent.metadata["deltaFrequencyKHz"] < VOC_FQ_RANGE_HIGH/1000):
+                if vocEvent.metadata["lowFrequencyKHz"] < VOC_MIN_FREQUENCY/1000:
+                    callType = "medium-medium-low"
+                else:
+                    callType = "medium-medium-high"
+            elif vocEvent.metadata["deltaFrequencyKHz"] >= VOC_FQ_RANGE_HIGH/1000:
+                if vocEvent.metadata["lowFrequencyKHz"] < VOC_MIN_FREQUENCY/1000:
+                    callType = "medium-modulated-low"
+                else:
+                    callType = "medium-modulated-high"
                 
+        elif vocEvent.metadata["durationMs"] > VOC_DURATION_HIGH:
+            if vocEvent.metadata["deltaFrequencyKHz"] < VOC_FQ_RANGE_LOW/1000:
+                if vocEvent.metadata["lowFrequencyKHz"] < VOC_MIN_FREQUENCY/1000:
+                    callType = "long-flat-low"
+                else:
+                    callType = "long-flat-high"
+            elif (vocEvent.metadata["deltaFrequencyKHz"] >= VOC_FQ_RANGE_LOW/1000) & (vocEvent.metadata["deltaFrequencyKHz"] < VOC_FQ_RANGE_HIGH/1000):
+                if vocEvent.metadata["lowFrequencyKHz"] < VOC_MIN_FREQUENCY/1000:
+                    callType = "long-medium-low"
+                else:
+                    callType = "long-medium-high"
+            elif vocEvent.metadata["deltaFrequencyKHz"] >= VOC_FQ_RANGE_HIGH/1000:
+                if vocEvent.metadata["lowFrequencyKHz"] < VOC_MIN_FREQUENCY/1000:
+                    callType = "long-modulated-low"
+                else:
+                    callType = "long-modulated-high"
+                
+        return callType
+                    
                 
     def __str__(self):
         tab="\t"

@@ -4,26 +4,27 @@ Created on 13 juil. 2026
 @author: eye
 '''
 
-#minimum duration of a USV
-MIN_DURATION_USV = 10
+#max duration for short calls
+VOC_DURATION_LOW = 10
 
-#medium duration of a USV
-MID_DURATION_USV = 60
+#min duration for long calls
+VOC_DURATION_HIGH = 50
 
-#minimum frequency dynamic
-MIN_FREQ_DYNAMIC = 6250
+#threshold for low frequency component
+VOC_MIN_FREQUENCY = 48000
 
-#minimum number of frequency modulations
-MIN_NB_MODULATIONS = 0
+#max frequency range for flat calls
+VOC_FQ_RANGE_LOW = 6500
 
-#minimum number of frequency jumps
-MIN_NB_JUMPS = 0
+#min frequency rage for modulated calls
+VOC_FQ_RANGE_HIGH = 20000
 
-#minimum frequency
-MIN_FREQ_THRESHOLD = 50000
-
-#sinuosity
-SINUOSITY = 0.3
-
-#tonality
-TONALITY = 0.3
+#names of call types (duration-frequency modulation-low frequency component)
+callTypesNames = ["short",
+                  "medium-flat-low", "medium-flat-high",
+                  "medium-medium-low", "medium-medium-high",
+                  "medium-modulated-low", "medium-modulated-high",
+                  "long-flat-low", "long-flat-high",
+                  "long-medium-low", "long-medium-high",
+                  "long-modulated-low", "long-modulated-high"
+    ]
