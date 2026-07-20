@@ -13,14 +13,20 @@ from lmtanalysis.Event import EventTimeLine
 import json
 import os
 import pandas as pd
+from LMT.USV2.analyses.vocAnalysesMeasures import *
 
-def filterVocEventInTimelineDs( self ):
+def filterVocEventInTimelineDs( vocTimeLine ):
     #filter voc based on DeepSqueak detections
-    vocList = self.eventList.deepCopy()
-    for vocEvent in vocList:
+    vocToRemove = []
+    
+    for vocEvent in vocTimeLine.eventList:
         if vocEvent.metadata["principalFrequencyKHz"] < 50000:
-            self.eventList.remove( vocEvent )
-                
+            vocToRemove.append( vocEvent )
+    
+    for vocEvent in vocToRemove:
+        vocTimeLine.eventList.remove(vocEvent)
+        
+
 
 if __name__ == '__main__':
     
@@ -28,7 +34,7 @@ if __name__ == '__main__':
     acousticVariablesDS = ["durationMs", "label", "accepted", "score",  "principalFrequencyKHz", 
     "lowFrequencyKHz", "highFrequencyKHz", "deltaFrequencyKHz", 
     "frequencyStandardDeviationKHz", "slopeKHz", "sinuosity", "meanPower", 
-    "tonality", "peakFrequencyKHz", "callType"]
+    "tonality", "peakFrequencyKHz"]
     
     strainList = ["A195T-B6", "B6-KO", "B6-KD"] #to be adjusted depending on the names you choose in the database
     
@@ -75,31 +81,31 @@ if __name__ == '__main__':
                 tmin = getStartTestPhase(pool)
                 tmax = tmin + durationExp
                 
-                strain0 = pool.animalDictionary[0].strain
-                strain1 = pool.animalDictionary[1].strain
+                strain0 = pool.animalDictionary[1].strain
+                strain1 = pool.animalDictionary[2].strain
                 strainPair = [strain0, strain1]
                 strainPair.sort(reverse=False)
                 strainFile = f"{strainPair[0]}-{strainPair[1]}"
-                sex0 = pool.animalDictionary[0].sex
-                sex1 = pool.animalDictionary[1].sex
+                sex0 = pool.animalDictionary[1].sex
+                sex1 = pool.animalDictionary[2].sex
                 sexPair = [sex0, sex1]
                 sexPair.sort(reverse=False)
                 sexFile = f"{sexPair[0]}-{sexPair[1]}"
-                geno0 = pool.animalDictionary[0].genotype
-                geno1 = pool.animalDictionary[1].genotype
+                geno0 = pool.animalDictionary[1].genotype
+                geno1 = pool.animalDictionary[2].genotype
                 genoPair = [geno0, geno1]
                 genoPair.sort(reverse=False)
                 genotypeFile = f"{genoPair[0]}-{genoPair[1]}"
-                rfid1 = int(pool.animalDictionary[0].RFID[-7:])
-                rfid2 = int(pool.animalDictionary[1].RFID[-7:])
+                rfid1 = int(pool.animalDictionary[1].RFID[-7:])
+                rfid2 = int(pool.animalDictionary[2].RFID[-7:])
                 minRFID = min(rfid1, rfid2)
                 maxRFID = max(rfid1, rfid2)
                 pairFile = "{}-{}".format(minRFID, maxRFID)
                 
                 #initialise the data list for the specific file:
-                data[pairFile][sexFile][genotypeFile][pairFile] = {}
+                data[strainFile][sexFile][genotypeFile][pairFile] = {}
                 for variable in acousticVariablesDS:
-                    data[pairFile][sexFile][genotypeFile][pairFile][variable] = []
+                    data[strainFile][sexFile][genotypeFile][pairFile][variable] = []
                 
                 #upload the voc timeline:
                 vocTimeLine = EventTimeLine( connection, "Voc DS", minFrame = tmin, maxFrame = tmax, loadEventIndependently = True )
@@ -116,7 +122,9 @@ if __name__ == '__main__':
                     dataDf['pair'].append(pairFile)
                     dataDf['strain'].append(strainFile)
                     for variable in acousticVariablesDS:
-                        data[pairFile][sexFile][genotypeFile][pairFile][variable].append( vocEvent.metadata[variable] )
+                        if variable == "callType":
+                            vocEvent.metadata["callType"] = vocEvent.getCallTypeDeepSqueak()
+                        data[strainFile][sexFile][genotypeFile][pairFile][variable].append( vocEvent.metadata[variable] )
                         dataDf[variable].append(vocEvent.metadata[variable])
     
                 #Create a json file to store the computation for each database
