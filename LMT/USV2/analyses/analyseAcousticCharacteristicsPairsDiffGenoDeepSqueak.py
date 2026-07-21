@@ -13,7 +13,7 @@ from lmtanalysis.Event import EventTimeLine
 import json
 import os
 import pandas as pd
-from LMT.USV2.analyses.vocAnalysesMeasures import *
+from LMT.USV2.importer.vocThresholdsUtil import *
 
 def filterVocEventInTimelineDs( vocTimeLine ):
     #filter voc based on DeepSqueak detections
@@ -26,7 +26,46 @@ def filterVocEventInTimelineDs( vocTimeLine ):
     for vocEvent in vocToRemove:
         vocTimeLine.eventList.remove(vocEvent)
         
-
+def getCallTypeFromAcousticVariablesDeepSqueak(vocEvent):
+    callType = "NA"
+    
+    if vocEvent.metadata["durationMs"] < VOC_DURATION_LOW:
+        callType = "short"
+    elif (vocEvent.metadata["durationMs"] >= VOC_DURATION_LOW) & (vocEvent.metadata["durationMs"] < VOC_DURATION_HIGH):
+        if vocEvent.metadata["deltaFrequencyKHz"] < VOC_FQ_RANGE_LOW/1000:
+            if vocEvent.metadata["lowFrequencyKHz"] < VOC_MIN_FREQUENCY/1000:
+                callType = "medium-flat-low"
+            else:
+                callType = "medium-flat-high"
+        elif (vocEvent.metadata["deltaFrequencyKHz"] >= VOC_FQ_RANGE_LOW/1000) & (vocEvent.metadata["deltaFrequencyKHz"] < VOC_FQ_RANGE_HIGH/1000):
+            if vocEvent.metadata["lowFrequencyKHz"] < VOC_MIN_FREQUENCY/1000:
+                callType = "medium-medium-low"
+            else:
+                callType = "medium-medium-high"
+        elif vocEvent.metadata["deltaFrequencyKHz"] >= VOC_FQ_RANGE_HIGH/1000:
+            if vocEvent.metadata["lowFrequencyKHz"] < VOC_MIN_FREQUENCY/1000:
+                callType = "medium-modulated-low"
+            else:
+                callType = "medium-modulated-high"
+            
+    elif vocEvent.metadata["durationMs"] > VOC_DURATION_HIGH:
+        if vocEvent.metadata["deltaFrequencyKHz"] < VOC_FQ_RANGE_LOW/1000:
+            if vocEvent.metadata["lowFrequencyKHz"] < VOC_MIN_FREQUENCY/1000:
+                callType = "long-flat-low"
+            else:
+                callType = "long-flat-high"
+        elif (vocEvent.metadata["deltaFrequencyKHz"] >= VOC_FQ_RANGE_LOW/1000) & (vocEvent.metadata["deltaFrequencyKHz"] < VOC_FQ_RANGE_HIGH/1000):
+            if vocEvent.metadata["lowFrequencyKHz"] < VOC_MIN_FREQUENCY/1000:
+                callType = "long-medium-low"
+            else:
+                callType = "long-medium-high"
+        elif vocEvent.metadata["deltaFrequencyKHz"] >= VOC_FQ_RANGE_HIGH/1000:
+            if vocEvent.metadata["lowFrequencyKHz"] < VOC_MIN_FREQUENCY/1000:
+                callType = "long-modulated-low"
+            else:
+                callType = "long-modulated-high"
+            
+    return callType
 
 if __name__ == '__main__':
     
@@ -36,9 +75,11 @@ if __name__ == '__main__':
     "frequencyStandardDeviationKHz", "slopeKHz", "sinuosity", "meanPower", 
     "tonality", "peakFrequencyKHz"]
     
-    strainList = ["A195T-B6", "B6-KO", "B6-KD"] #to be adjusted depending on the names you choose in the database
+    #strainList = ["A195T-B6", "B6-KO", "B6-KD"] #to be adjusted depending on the names you choose in the database
+    #genotypeList = ["wt-B6", "mutant-B6"] #to be adjusted depending on the names you choose in the database
     
-    genotypeList = ["wt-B6", "mutant-B6"] #to be adjusted depending on the names you choose in the database
+    strainList = ["B6C3B17q21.31-B6C3B17q21.31"]
+    genotypeList = ["Del/+-Del/+", "wt-wt"]
     
     while True:
 
@@ -50,7 +91,7 @@ if __name__ == '__main__':
         
         if answer == "1":
             """ extract the acoustic features of USVs """
-            durationExp = 10*oneMinute #to be adjusted depending on your analysis
+            durationExp = 60*oneMinute #to be adjusted depending on your analysis
             
             #select files for analyses
             files = getFilesToProcess()
@@ -78,7 +119,8 @@ if __name__ == '__main__':
                 connection = sqlite3.connect(file)
                 pool = AnimalPool()
                 pool.loadAnimals(connection)
-                tmin = getStartTestPhase(pool)
+                #tmin = getStartTestPhase(pool) ######to be chosen according to experiment
+                tmin = 0 ######to be chosen according to experiment
                 tmax = tmin + durationExp
                 
                 strain0 = pool.animalDictionary[1].strain
@@ -123,7 +165,7 @@ if __name__ == '__main__':
                     dataDf['strain'].append(strainFile)
                     for variable in acousticVariablesDS:
                         if variable == "callType":
-                            vocEvent.metadata["callType"] = vocEvent.getCallTypeDeepSqueak()
+                            vocEvent.metadata["callType"] = getCallTypeFromAcousticVariablesDeepSqueak(vocEvent)
                         data[strainFile][sexFile][genotypeFile][pairFile][variable].append( vocEvent.metadata[variable] )
                         dataDf[variable].append(vocEvent.metadata[variable])
     

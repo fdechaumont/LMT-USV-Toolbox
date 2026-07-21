@@ -11,12 +11,52 @@ from lmtanalysis.Util import getStartTestPhase
 from lmtanalysis.Measure import oneMinute
 from lmtanalysis.Event import EventTimeLine
 from LMT.USV2.importer.vocThresholdsUtil import *
+from LMT.USV2.importer.Voc import *
 import json
 import os
 import pandas as pd
 from LMT.USV2.analyses.analyseAcousticCharacteristics import filterVocEventInTimeline
 from numba.core.types import none
 
+def getCallTypeFromAcousticVariablesUsvToolbox(vocEvent):
+    callType = "NA"
+    if vocEvent.metadata["durationMs"] < VOC_DURATION_LOW:
+        callType = "short"
+    elif (vocEvent.metadata["durationMs"] >= VOC_DURATION_LOW) & (vocEvent.metadata["durationMs"] < VOC_DURATION_HIGH):
+        if vocEvent.metadata["frequencyDynamicHz"] < VOC_FQ_RANGE_LOW:
+            if vocEvent.metadata["minFrequency"] < VOC_MIN_FREQUENCY:
+                callType = "medium-flat-low"
+            else:
+                callType = "medium-flat-high"
+        elif (vocEvent.metadata["frequencyDynamicHz"] >= VOC_FQ_RANGE_LOW) & (vocEvent.metadata["frequencyDynamicHz"] < VOC_FQ_RANGE_HIGH):
+            if vocEvent.metadata["minFrequency"] < VOC_MIN_FREQUENCY:
+                callType = "medium-medium-low"
+            else:
+                callType = "medium-medium-high"
+        elif vocEvent.metadata["frequencyDynamicHz"] >= VOC_FQ_RANGE_HIGH:
+            if vocEvent.metadata["minFrequency"] < VOC_MIN_FREQUENCY:
+                callType = "medium-modulated-low"
+            else:
+                callType = "medium-modulated-high"
+            
+    elif vocEvent.metadata["durationMs"] > VOC_DURATION_HIGH:
+        if vocEvent.metadata["frequencyDynamicHz"] < VOC_FQ_RANGE_LOW:
+            if vocEvent.metadata["minFrequency"] < VOC_MIN_FREQUENCY:
+                callType = "long-flat-low"
+            else:
+                callType = "long-flat-high"
+        elif (vocEvent.metadata["frequencyDynamicHz"] >= VOC_FQ_RANGE_LOW) & (vocEvent.metadata["frequencyDynamicHz"] < VOC_FQ_RANGE_HIGH):
+            if vocEvent.metadata["minFrequency"] < VOC_MIN_FREQUENCY:
+                callType = "long-medium-low"
+            else:
+                callType = "long-medium-high"
+        elif vocEvent.metadata["frequencyDynamicHz"] >= VOC_FQ_RANGE_HIGH:
+            if vocEvent.metadata["minFrequency"] < VOC_MIN_FREQUENCY:
+                callType = "long-modulated-low"
+            else:
+                callType = "long-modulated-high"
+            
+    return callType
 
         
 
@@ -70,8 +110,8 @@ if __name__ == '__main__':
                 connection = sqlite3.connect(file)
                 pool = AnimalPool()
                 pool.loadAnimals(connection)
-                #tmin = getStartTestPhase(pool)
-                tmin = 0
+                #tmin = getStartTestPhase(pool) ######to be chosen according to experiment
+                tmin = 0 ######to be chosen according to experiment
                 tmax = tmin + durationExp
                 
                 strain0 = pool.animalDictionary[1].strain
@@ -116,15 +156,16 @@ if __name__ == '__main__':
                     dataDf['strain'].append(strainFile)
                     for variable in acousticVariablesShort:
                         if variable == "callType":
-                            vocEvent.metadata["callType"] = vocEvent.getCallTypeUsvToolbox()
+                            vocEvent.metadata["callType"] = getCallTypeFromAcousticVariablesUsvToolbox(vocEvent)
+                           
                         data[strainFile][sexFile][genotypeFile][pairFile][variable].append( vocEvent.metadata[variable] )
                         dataDf[variable].append(vocEvent.metadata[variable])
                     
     
                 #Create a json file to store the computation for each database
-                with open(f"{head}/{tail[0:-4]}_usvToolbox_acousticAnalysisDf.json", 'w') as fp:
+                with open(f"{head}/{tail[0:-7]}_usvToolbox_acousticAnalysisDf.json", 'w') as fp:
                     json.dump( dataDf, fp, indent=4 )
-                with open(f"{head}/{tail[0:-4]}_usvToolbox_acousticAnalysis.json", 'w') as fp:
+                with open(f"{head}/{tail[0:-7]}_usvToolbox_acousticAnalysis.json", 'w') as fp:
                     json.dump( data, fp, indent=4 )
                 print("json file with acoustic measurements created.")
     
