@@ -89,7 +89,8 @@ if __name__ == '__main__':
             fileName = "usv_pairs_17q21_31_usvToolbox_acoustic_analysis.csv"
             
             file = path+"/"+fileName
-            df = pd.read_csv(file, sep=";", header=0)
+            df = pd.read_csv(file, sep=",", header=0)
+            print(df.columns)
             
             selecteddf = df.loc[df["genotype"]=="wt-wt"]
             
